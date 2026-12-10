@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9b52e">
+<title>صاحبك الصغير | Team Nova</title>
+<style>
+:root{color-scheme:light;--gold:#f9b52e;--ink:#583514;--cream:#fff8e8}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 45%,#ffd968 0,#ffc34a 40%,#f4aa2d 100%);}
+.scene{height:100%;height:100svh;min-height:420px;position:relative;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;overflow:hidden;isolation:isolate}
+.scene:before{content:"";position:absolute;inset:auto 0 0;height:28%;background:linear-gradient(transparent,rgba(158,89,19,.12));z-index:-1}
+.top{width:min(100%,920px);padding:clamp(14px,3vh,30px) 20px 0;text-align:center;z-index:5}
+.brand{font-size:11px;letter-spacing:.18em;font-weight:800;opacity:.7;text-transform:uppercase}
+h1{font-size:clamp(19px,3vw,30px);line-height:1.2;margin:6px 0 5px;font-weight:800}
+.subtitle{margin:0;font-size:clamp(12px,1.7vw,15px);opacity:.77}
+.stage-wrap{width:100%;height:100%;position:relative;display:grid;place-items:center;min-height:0;touch-action:pan-y}
+.stage{position:relative;height:min(76svh,690px);width:min(88vw,590px);aspect-ratio:1082/1453;will-change:transform;transform:translate3d(0,0,0);transition:transform .2s ease-out;filter:drop-shadow(0 22px 25px rgba(110,62,11,.16));}
+.frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;user-select:none;-webkit-user-drag:none;pointer-events:none;will-change:opacity,transform;transform:translate3d(var(--dx,0),var(--dy,0),0) scale(var(--s,1));transform-origin:50% 52%;transition:filter .3s ease}
+.frame.active{opacity:1}
+.footer{padding:0 16px max(17px,env(safe-area-inset-bottom));text-align:center;z-index:5}
+.hint{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid rgba(93,56,15,.17);border-radius:999px;background:rgba(255,248,232,.58);backdrop-filter:blur(8px);font-size:12px;color:#644118}
+.dot{width:7px;height:7px;border-radius:50%;background:#6f8d35;box-shadow:0 0 0 3px rgba(111,141,53,.14)}
+.missing{display:block;margin-top:7px;font-size:10px;opacity:.6}
+@media(max-width:600px){.scene{min-height:500px}.top{padding-top:max(20px,env(safe-area-inset-top))}.stage{height:min(70svh,590px);width:min(94vw,490px)}.footer{padding-bottom:max(18px,env(safe-area-inset-bottom))}.hint{font-size:11px;padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.stage,.frame{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="scene" id="scene">
+  <header class="top">
+    <div class="brand">TEAM NOVA · LITTLE COMPANION</div>
+    <h1>بصّي فين؟ هو كمان هيبصّ</h1>
+    <p class="subtitle">حرّكي المؤشر أو لمسي الشاشة، وهو هيتابعك</p>
+  </header>
+  <section class="stage-wrap" aria-label="شخصية تفاعلية تتبع حركة المؤشر">
+    <div class="stage" id="stage" aria-hidden="true"></div>
+  </section>
+  <footer class="footer">
+    <span class="hint"><i class="dot"></i><span id="status">واقف مستنيكي</span></span>
+    <span class="missing" id="missing">اللقطة اليسار الكاملة لسه ناقصة، هتظهر تلقائيًا لما تضيفي left.png</span>
+  </footer>
+</main>
+<script>
+/* Add left.png later to fill the hard-left position. Missing files are skipped safely. */
+const FRAMES=[
+  {src:'left.png',pos:-1,label:'يسار'},
+  {src:'left_mid.jpg',pos:-.5,label:'يسار'},
+  {src:'center.jpg',pos:0,label:'قدام'},
+  {src:'right_mid.png',pos:.5,label:'يمين'},
+  {src:'right.png',pos:1,label:'يمين'}
+];
+const stage=document.getElementById('stage'), status=document.getElementById('status'), missing=document.getElementById('missing');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let frames=[],target=0,current=0,lastActivity=0;
+const ease=t=>t*t*(3-2*t), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function setTarget(clientX){target=clamp((clientX/innerWidth)*2-1,-1,1);lastActivity=performance.now();status.textContent=target<-.18?'بيبصّ ناحيتك شمال':target>.18?'بيبصّ ناحيتك يمين':'بيبصّلك قدام'}
+Promise.all(FRAMES.map(f=>new Promise(resolve=>{const img=new Image();img.className='frame';img.alt='';img.onload=()=>resolve({...f,img});img.onerror=()=>resolve(null);img.src=f.src}))).then(items=>{
+  frames=items.filter(Boolean).sort((a,b)=>a.pos-b.pos);
+  frames.forEach(f=>stage.appendChild(f.img));
+  if(frames.some(f=>f.src==='left.png'))missing.hidden=true;
+  loop();
+});
+addEventListener('pointermove',e=>setTarget(e.clientX),{passive:true});
+addEventListener('pointerdown',e=>setTarget(e.clientX),{passive:true});
+addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){target=0;status.textContent='واقف مستنيكي'}});
+function loop(){
+  current+=(target-current)*(reduced?1:.075);
+  if(frames.length){
+    let i=0;while(i<frames.length-2&&current>frames[i+1].pos)i++;
+    const a=frames[i],b=frames[i+1]||a;
+    const t=b===a?0:ease(clamp((current-a.pos)/(b.pos-a.pos),0,1));
+    frames.forEach(f=>{f.img.style.opacity='0';f.img.style.zIndex='0'});
+    a.img.style.opacity=String(1-t);a.img.style.zIndex='1';
+    if(b!==a){b.img.style.opacity=String(t);b.img.style.zIndex='2'}
+  }
+  const x=current;
+  stage.style.transform=`translate3d(${x*15}px,${Math.abs(x)*-4}px,0) rotate(${x*1.05}deg) scale(${1+Math.abs(x)*.012})`;
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
